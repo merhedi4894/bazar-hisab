@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>দৈনন্দিন বাজারের হিসাব</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
+<script>
+/* ===== এখানে আপনার Firebase প্রজেক্টের কনফিগ বসবে (ধাপ ৩-এ ব্যাখ্যা আছে) ===== */
+var firebaseConfig = {
+  apiKey: "আপনার-apiKey-এখানে",
+  authDomain: "আপনার-projectId.firebaseapp.com",
+  projectId: "আপনার-projectId",
+  storageBucket: "আপনার-projectId.appspot.com",
+  messagingSenderId: "আপনার-senderId",
+  appId: "আপনার-appId"
+};
+</script>
+<style>
+:root{
+  --deep:#0f5132; --deep2:#137a4e; --leaf:#27ae60; --gold:#f0b429;
+  --bg:#f3f6f4; --card:#ffffff; --text:#182620; --muted:#63705f;
+  --line:#dfe8e0; --red:#c62828; --amber:#8a5a00;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.7;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+input,select,button{font:inherit}
+button{cursor:pointer}
+[hidden]{display:none !important}
+
+/* ============ প্রি-লোডার ============ */
+#loader{
+  position:fixed; inset:0; z-index:99; background:var(--bg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem;
+}
+#loader .logo{font-size:3rem; filter:drop-shadow(0 6px 14px rgba(15,81,50,.25)); animation:pulse 1.2s ease-in-out infinite}
+#loader .t{font-weight:800; color:var(--deep); font-size:1.15rem}
+#loader .s{font-size:.85rem; color:var(--muted)}
+@keyframes pulse{50%{transform:scale(1.12)}}
+
+/* ============ অথ (লগইন/সাইনআপ/OTP) — প্রফেশনাল স্প্লিট-লেআউট ============ */
+#authWrap{min-height:100vh; display:flex; flex-direction:column}
+.authSide{
+  background:
+    radial-gradient(1100px 500px at -10% -10%, rgba(240,180,41,.20), transparent 55%),
+    radial-gradient(900px 600px at 110% 110%, rgba(39,174,96,.35), transparent 60%),
+    linear-gradient(150deg, #0a2e1c 0%, #0f5132 55%, #17825a 100%);
+  color:#fff; padding:2.2rem 1.4rem 1.8rem; position:relative; overflow:hidden;
+  flex:0 0 auto;
+}
+.authSide::after{
+  content:""; position:absolute; right:-70px; top:-70px; width:230px; height:230px;
+  border-radius:50%; background:rgba(255,255,255,.07);
+}
+.authSide .brand{display:flex; align-items:center; gap:.8rem; position:relative; z-index:1}
+.authSide .brand .mark{
+  width:46px; height:46px; border-radius:14px; background:var(--gold);
+  display:flex; align-items:center; justify-content:center; font-size:1.5rem;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.authSide .brand .nm{font-size:1.12rem; font-weight:800; letter-spacing:.3px}
+.authSide .brand .nm small{display:block; font-size:.72rem; font-weight:500; opacity:.75; letter-spacing:.5px}
+.authSide .pitch{margin-top:2.6rem; position:relative; z-index:1; max-width:560px}
+.authSide .pitch h2{font-size:clamp(1.5rem,4.5vw,2.3rem); font-weight:800; line-height:1.35}
+.authSide .pitch h2 em{font-style:normal; color:var(--gold)}
+.authSide .pitch p{margin-top:.7rem; font-size:.92rem; opacity:.88; max-width:430px}
+.authSide .feats{margin-top:1.6rem; display:grid; gap:.55rem; position:relative; z-index:1}
+.authSide .feats div{
+  display:flex; align-items:center; gap:.55rem; font-size:.86rem;
+  background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.16);
+  padding:.5rem .85rem; border-radius:11px; backdrop-filter:blur(3px);
+}
+.authSide .feats .ic{font-size:1rem}
+.authSide .foot{
+  margin-top:auto; padding-top:2.4rem; font-size:.72rem; opacity:.65; position:relative; z-index:1;
+}
+.authPanel{
+  flex:1; display:flex; align-items:flex-start; justify-content:center;
+  padding:2rem 1rem 2.5rem;
+}
+.authCard{
+  width:100%; max-width:420px; background:var(--card); border-radius:20px;
+  box-shadow:0 18px 45px rgba(15,81,50,.14); padding:1.6rem 1.45rem 1.5rem;
+  border:1px solid var(--line);
+}
+.authCard h3{
+  font-size:1.28rem; font-weight:800; color:var(--deep); text-align:center;
+}
+.authCard .sub{text-align:center; color:var(--muted); font-size:.85rem; margin:.15rem 0 1.15rem}
+.authCard form{display:grid; gap:.85rem}
+.fld label{display:block; font-size:.8rem; font-weight:700; color:var(--muted); margin-bottom:.3rem}
+.fld input{
+  width:100%; padding:.68rem .8rem; border:1.5px solid var(--line); border-radius:12px;
+  background:#fbfdfb; transition:border .18s, box-shadow .18s;
+}
+.fld input:focus{outline:none; border-color:var(--deep2); box-shadow:0 0 0 3.5px rgba(19,122,78,.13)}
+.fld .pre{position:relative}
+.fld .pre .pfx{
+  position:absolute; left:.8rem; top:50%; transform:translateY(-50%);
+  color:#9aa89c; font-size:.85rem; pointer-events:none;
+}
+.fld .pre input{padding-left:2.85rem}
+.authCard .btn{
+  border:none; border-radius:12px; padding:.78rem 1rem; background:var(--deep); color:#fff;
+  font-weight:800; font-size:1rem; box-shadow:0 10px 22px rgba(15,81,50,.28); transition:transform .12s;
+}
+.authCard .btn:active{transform:scale(.98)}
+.msg{min-height:1.25em; font-size:.84rem; font-weight:700; color:var(--red); text-align:center}
+.linkrow{display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; margin-top:1rem}
+.linkrow button, .backrow button{
+  border:none; background:none; color:var(--deep2); font-size:.86rem; font-weight:700;
+  text-decoration:underline; padding:.2rem 0;
+}
+.backrow{margin-top:.9rem; text-align:center}
+.otpbox{
+  background:#fff8e1; border:1.5px dashed #d97706; padding:.65rem .9rem; border-radius:12px;
+  text-align:center; margin:0 0 .8rem;
+}
+.otpbox .note{font-size:.76rem; color:var(--amber); line-height:1.55}
+.otpbox .resend{margin-top:.3rem}
+.otpbox .resend button{
+  border:none; background:none; color:var(--deep2); font-weight:700; font-size:.8rem; text-decoration:underline;
+}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.errShake{animation:shake .22s ease-in-out 2}
+
+/* ============ অ্যাপ (লগ ইনের পরে) ============ */
+#app{max-width:980px; margin:0 auto; padding:0 .8rem 2.2rem}
+.topbar{
+  background:linear-gradient(140deg,#0a2e1c, #0f5132 58%, #158055);
+  color:#fff; border-radius:0 0 24px 24px; padding:1.05rem 1rem 1.3rem;
+  position:relative; overflow:hidden;
+}
+.topbar::after{
+  content:""; position:absolute; right:-60px; top:-60px; width:190px; height:190px;
+  border-radius:50%; background:rgba(255,255,255,.08);
+}
+.topbar .row1{display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; position:relative; z-index:1}
+.topbar .mark{
+  width:42px; height:42px; border-radius:13px; background:var(--gold);
+  display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+  box-shadow:0 6px 16px rgba(0,0,0,.28);
+}
+.topbar h1{font-size:1.18rem; font-weight:800; letter-spacing:.3px; flex:1; min-width:140px}
+.topbar h1 small{display:block; font-size:.7rem; font-weight:500; opacity:.8; letter-spacing:.6px}
+.topbar .logout{
+  border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.14);
+  color:#fff; border-radius:10px; padding:.42rem .95rem; font-size:.84rem; font-weight:700;
+}
+.topbar .logout:active{background:rgba(255,255,255,.3)}
+.topbar .who{
+  margin-top:.75rem; display:inline-flex; align-items:center; gap:.5rem;
+  background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.28);
+  border-radius:99px; padding:.32rem .9rem; font-size:.86rem; position:relative; z-index:1;
+}
+.topbar .who b{font-weight:700}
+.topbar .who .dot{width:8px; height:8px; border-radius:50%; background:#7bed9f; box-shadow:0 0 8px #7bed9f}
+
+/* ---- সময় নির্বাচক: মাস + বছর ---- */
+.selbar{margin-top:1rem; display:grid; gap:.7rem}
+.selbar .lab{
+  font-size:.8rem; font-weight:800; color:var(--muted); letter-spacing:.4px;
+  display:flex; align-items:center; gap:.5rem;
+}
+.selbar .lab::before{content:"📅"; font-size:.9rem}
+.selgrid{display:flex; gap:.6rem; flex-wrap:wrap}
+.selgrid select{
+  flex:1; min-width:130px; padding:.6rem .7rem; border:1.5px solid var(--line);
+  border-radius:12px; background:#fff; color:var(--text); font-weight:700;
+  appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2363705f' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right .8rem center; padding-right:2.2rem;
+}
+.selgrid select:focus{outline:none; border-color:var(--deep2); box-shadow:0 0 0 3.5px rgba(19,122,78,.13)}
+.selgrid .todayBtn{
+  border:1.5px solid var(--deep2); background:#eaf6ef; color:var(--deep);
+  border-radius:12px; padding:.6rem 1rem; font-weight:800; font-size:.88rem;
+}
+.selgrid .todayBtn:active{background:#d5ebdd}
+
+/* ---- মোট খরচের কার্ড ---- */
+.card{
+  background:var(--card); border-radius:18px; border:1px solid var(--line);
+  box-shadow:0 8px 26px rgba(15,81,50,.09); padding:1.05rem 1.1rem; margin-top:1rem;
+}
+.totalcard{
+  background:
+    radial-gradient(700px 260px at 115% -30%, rgba(240,180,41,.22), transparent 60%),
+    linear-gradient(135deg,#0f5132,#17825a);
+  color:#fff; border:none; box-shadow:0 16px 34px rgba(15,81,50,.32);
+}
+.totalcard .l{font-size:.82rem; font-weight:700; opacity:.85; letter-spacing:.4px}
+.totalcard .v{font-size:clamp(1.9rem,7vw,2.6rem); font-weight:800; line-height:1.25; margin-top:.1rem}
+.totalcard .s{font-size:.8rem; opacity:.85; margin-top:.15rem}
+.totalcard .live{
+  display:inline-flex; align-items:center; gap:.4rem; margin-top:.55rem;
+  background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+  border-radius:99px; padding:.22rem .75rem; font-size:.74rem; font-weight:700;
+}
+.totalcard .live .dot{width:7px; height:7px; border-radius:50%; background:#7bed9f; animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* ---- ফর্ম ---- */
+form.addForm{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.75rem .9rem}
+.fld2 label{display:block; font-size:.8rem; font-weight:700; color:var(--muted); margin-bottom:.3rem}
+.fld2 select, .fld2 input{
+  width:100%; padding:.62rem .75rem; border:1.5px solid var(--line); border-radius:11px;
+  background:#fbfdfb; color:var(--text);
+}
+.fld2 select{appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2363705f' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right .7rem center; padding-right:2rem;
+}
+.fld2 input:focus, .fld2 select:focus{outline:none; border-color:var(--deep2); box-shadow:0 0 0 3.5px rgba(19,122,78,.13)}
+form.addForm .btn{
+  border:none; border-radius:11px; padding:.66rem 1.1rem; background:var(--deep); color:#fff;
+  font-weight:800; align-self:end; box-shadow:0 8px 18px rgba(15,81,50,.25); font-size:.95rem;
+}
+form.addForm .btn:active{transform:scale(.98)}
+form.addForm .btn[disabled]{opacity:.55; cursor:wait}
+.formmsg{grid-column:1/-1; color:var(--red); font-size:.84rem; font-weight:700; min-height:1.2em}
+
+/* ---- তালিকা ---- */
+.listHead{
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap;
+  margin-bottom:.6rem;
+}
+.listHead h4{font-size:1rem; font-weight:800; color:var(--deep)}
+.listHead .cnt{
+  background:#eaf6ef; color:var(--deep); font-size:.76rem; font-weight:800;
+  border-radius:99px; padding:.18rem .7rem;
+}
+ul.list{list-style:none; display:grid; gap:.5rem}
+ul.list li{
+  display:flex; align-items:center; gap:.6rem; flex-wrap:wrap;
+  border:1px solid var(--line); border-radius:12px; padding:.55rem .75rem; background:#fdfefe;
+}
+ul.list li .dt{
+  font-size:.78rem; font-weight:700; color:var(--deep2); background:#eaf6ef;
+  border-radius:8px; padding:.14rem .5rem; white-space:nowrap;
+}
+ul.list li .tx{flex:1; min-width:110px; font-size:.9rem}
+ul.list li .tx .cc{display:block; font-size:.72rem; color:var(--muted)}
+ul.list li .amt{font-weight:800; color:var(--deep); white-space:nowrap; font-size:.95rem}
+ul.list li .del{
+  border:none; background:none; color:#c0392b; font-size:1.05rem; line-height:1;
+  padding:.25rem .3rem; border-radius:8px;
+}
+ul.list li .del:active{background:#fdecea}
+ul.list .empty{
+  text-align:center; color:var(--muted); font-size:.86rem; padding:1.1rem .5rem;
+  border:1.5px dashed var(--line); border-radius:12px; background:#fafcfb;
+}
+.loadbar{
+  display:flex; align-items:center; justify-content:center; gap:.5rem;
+  color:var(--muted); font-size:.85rem; padding:.9rem;
+}
+.spin{
+  width:17px; height:17px; border-radius:50%;
+  border:2.5px solid #d5e3d8; border-top-color:var(--deep2);
+  animation:rot .8s linear infinite;
+}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---- চার্ট ---- */
+canvas{display:block; width:100%}
+#yearChart{height:200px}
+.chartTitle{font-size:.95rem; font-weight:800; color:var(--deep); margin-bottom:.5rem}
+.hint{font-size:.78rem; color:var(--muted); margin-top:.45rem}
+
+footer{
+  text-align:center; color:#8aa08f; font-size:.78rem; padding:1.2rem .8rem 1.8rem;
+}
+footer .fb{color:var(--deep2); font-weight:700}
+
+/* ---- টোস্ট ---- */
+#toast{
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
+  background:#11331f; color:#fff; padding:.6rem 1.35rem; border-radius:99px;
+  font-size:.9rem; font-weight:700; opacity:0; transition:all .3s; pointer-events:none; z-index:60;
+  max-width:88vw; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3);
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+#toast.err{background:#7c1d1d}
+
+/* ---- অফলাইন ব্যানার ---- */
+#netbar{
+  position:fixed; top:0; left:0; right:0; z-index:70; background:#b45309; color:#fff;
+  text-align:center; font-size:.8rem; font-weight:700; padding:.4rem .8rem;
+}
+
+/* ============ মোবাইল ============ */
+@media (max-width:640px){
+  .authSide{padding:1.5rem 1.1rem 1.4rem}
+  .authSide .pitch{margin-top:1.4rem}
+  .authSide .feats div{font-size:.8rem}
+  .authPanel{padding:1.4rem .8rem 2rem}
+  .authCard{padding:1.3rem 1rem 1.2rem; border-radius:18px}
+  #app{padding:0 .55rem 1.8rem}
+  .card{padding:.95rem .85rem}
+  form.addForm .btn{grid-column:1/-1}
+  .topbar{border-radius:0 0 20px 20px; padding:.9rem .9rem 1.1rem}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="logo">🛒</div>
+  <div class="t">দৈনন্দিন বাজারের হিসাব</div>
+  <div class="s">সার্ভারের সঙ্গে সংযোগ স্থাপন করা হচ্ছে…</div>
+</div>
+
+<div id="netbar" hidden>⚠ ইন্টারনেট সংযোগ নেই — সংযোগ ফিরলে ডেটা নিজেই সিঙ্ক হবে</div>
+
+<!-- ================= অথ ================= -->
+<div id="authWrap" hidden>
+  <div class="authSide">
+    <div class="brand">
+      <div class="mark">🛒</div>
+      <div class="nm">দৈনন্দিন বাজারের হিসাব<small>B CLOUD • SECURE</small></div>
+    </div>
+    <div class="pitch">
+      <h2>বাজারের প্রতিটি টাকা, <em>এখন ক্লাউডে সুরক্ষিত</em></h2>
+      <p>আপনার দৈনন্দিন খরচের হিসাব এখন Firebase-এর নিরাপদ সার্ভারে থাকে — মোবাইল, ট্যাব বা কম্পিউটার, যে যন্ত্র থেকেই লগ ইন করুন, একই হিসাব দেখবেন।</p>
+    </div>
+    <div class="feats">
+      <div><span class="ic">☁️</span> সব ডেটা Firebase Firestore-এ সংরক্ষিত</div>
+      <div><span class="ic">📱</span> মোবাইলে SMS OTP দিয়ে পাসওয়ার্ড ফেরানো যায়</div>
+      <div><span class="ic">🔄</span> লাইভ সিঙ্ক — এক যন্ত্রে যোগ করলে সব যন্ত্রে দেখা যায়</div>
+    </div>
+    <div class="foot">© ২০২৬ দৈনন্দিন বাজারের হিসাব • Google Firebase দ্বারা সুরক্ষিত</div>
+  </div>
+
+  <div class="authPanel">
+    <div class="authCard">
+
+      <!-- লগ ইন -->
+      <form id="loginForm" novalidate>
+        <h3>স্বাগতম, আবার</h3>
+        <p class="sub">আপনার অ্যাকাউন্টে ঢুকুন</p>
+        <div class="fld">
+          <label for="liMobile">মোবাইল নম্বর</label>
+          <div class="pre"><span class="pfx">+৮৮</span>
+            <input type="tel" id="liMobile" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="14">
+          </div>
+        </div>
+        <div class="fld">
+          <label for="liPass">পাসওয়ার্ড</label>
+          <input type="password" id="liPass" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড">
+        </div>
+        <button type="submit" class="btn" id="loginBtn">লগ ইন</button>
+        <div class="msg" id="loginMsg"></div>
+        <div class="linkrow">
+          <button type="button" id="toSignup">নতুন? অ্যাকাউন্ট খুলুন</button>
+          <button type="button" id="toForgot">পাসওয়ার্ড ভুলে গেছেন?</button>
+        </div>
+      </form>
+
+      <!-- সাইন আপ -->
+      <form id="signupForm" novalidate hidden>
+        <h3>নতুন অ্যাকাউন্ট খুলুন</h3>
+        <p class="sub">মাত্র ১ মিনিটে হিসাব শুরু করুন</p>
+        <div class="fld">
+          <label for="suName">আপনার নাম</label>
+          <input type="text" id="suName" autocomplete="name" placeholder="যেমন: রফিক আহমেদ" maxlength="40">
+        </div>
+        <div class="fld">
+          <label for="suMobile">মোবাইল নম্বর</label>
+          <div class="pre"><span class="pfx">+৮৮</span>
+            <input type="tel" id="suMobile" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="14">
+          </div>
+        </div>
+        <div class="fld">
+          <label for="suPass">পাসওয়ার্ড</label>
+          <input type="password" id="suPass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর">
+        </div>
+        <div class="fld">
+          <label for="suPass2">পাসওয়ার্ড আবার লিখুন</label>
+          <input type="password" id="suPass2" autocomplete="new-password" placeholder="একই পাসওয়ার্ড">
+        </div>
+        <button type="submit" class="btn" id="signupBtn">অ্যাকাউন্ট তৈরি করুন</button>
+        <div class="msg" id="signupMsg"></div>
+        <div class="backrow"><button type="button" id="backLogin1">← লগ ইনে ফিরে যান</button></div>
+      </form>
+
+      <!-- পাসওয়ার্ড পুনরুদ্ধার -->
+      <form id="forgotForm" novalidate hidden>
+        <h3>পাসও়ার্ড পুনরুদ্ধার</h3>
+        <p class="sub">মোবাইলে SMS OTP দিয়ে পাসওয়ার্ড বদলান</p>
+        <div class="fld">
+          <label for="fpMobile">আপনার মোবাইল নম্বর</label>
+          <div class="pre"><span class="pfx">+৮৮</span>
+            <input type="tel" id="fpMobile" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="14">
+          </div>
+        </div>
+        <button type="submit" class="btn" id="fpBtn">SMS-এ OTP পাঠান</button>
+        <div class="msg" id="fpMsg"></div>
+        <div class="backrow"><button type="button" id="backLogin2">← লগ ইনে ফিরে যান</button></div>
+      </form>
+
+      <form id="otpForm" novalidate hidden>
+        <h3>OTP যাচাই</h3>
+        <p class="sub">আপনার মোবাইলে পাঠানো ৬-সংখ্যার কোডটি লিখুন</p>
+        <div class="otpbox">
+          <div class="note">📩 আপনার মোবাইল <b id="otpPhone"></b>-এ ৬ সংখ্যার OTP SMS হিসেবে পাঠানো হয়েছে।<br>(স্প্যাম ফোল্ডারও একবার দেখে নিন)</div>
+          <div class="resend"><button type="button" id="resendOtp">কোড আসেনি? আবার পাঠান</button></div>
+        </div>
+        <div class="fld">
+          <label for="otpInput">OTP (৬ সংখ্যা)</label>
+          <input type="text" id="otpInput" inputmode="numeric" maxlength="6" placeholder="- - - - - -" autocomplete="one-time-code" style="letter-spacing:8px; text-align:center; font-size:1.15rem; font-weight:800">
+        </div>
+        <button type="submit" class="btn">OTP যাচাই করুন</button>
+        <div class="msg" id="otpMsg"></div>
+        <div class="backrow"><button type="button" id="backLogin3">← পেছনে ফিরে যান</button></div>
+      </form>
+
+      <form id="newPassForm" novalidate hidden>
+        <h3>নতুন পাসওয়ার্ড দিন</h3>
+        <p class="sub">OTP যাচাই সফল — এবার নতুন পাসওয়ার্ড সেট করুন</p>
+        <div class="fld">
+          <label for="npPass">নতুন পাসওয়ার্ড</label>
+          <input type="password" id="npPass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর">
+        </div>
+        <div class="fld">
+          <label for="npPass2">নতুন পাসওয়ার্ড আবার লিখুন</label>
+          <input type="password" id="npPass2" autocomplete="new-password" placeholder="একই পাসওয়ার্ড">
+        </div>
+        <button type="submit" class="btn">পাসওয়ার্ড বদলান</button>
+        <div class="msg" id="npMsg"></div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= অ্যাপ ================= -->
+<div id="app" hidden>
+  <div class="topbar">
+    <div class="row1">
+      <div class="mark">🛒</div>
+      <h1>দৈনন্দিন বাজারের হিসাব<small>FIREBASE CLOUD SYNC</small></h1>
+      <button class="logout" id="logoutBtn" type="button">লগ আউট</button>
+    </div>
+    <div class="who"><span class="dot"></span> <b id="whoTxt">—</b></div>
+  </div>
+
+  <section class="card selbar" aria-label="মাস ও বছর নির্বাচন">
+    <div class="lab">যে মাসের হিসাব দেখতে চান, মাস ও বছর বেছে নিন</div>
+    <div class="selgrid">
+      <select id="selMonth" aria-label="মাস"></select>
+      <select id="selYear" aria-label="বছর"></select>
+      <button type="button" class="todayBtn" id="todayBtn">চলতি মাস</button>
+    </div>
+  </section>
+
+  <section class="card totalcard" aria-label="মোট খরচ">
+    <div class="l" id="totalLabel">মোট খরচ</div>
+    <div class="v" id="totalValue">৳ ০</div>
+    <div class="s" id="totalSub">—</div>
+    <div class="live"><span class="dot"></span> Firebase থেকে লাইভ ডেটা</div>
+  </section>
+
+  <section class="card">
+    <form class="addForm" id="addForm" novalidate>
+      <div class="fld2">
+        <label>তারিখ</label>
+        <select id="fDay"></select>
+      </div>
+      <div class="fld2">
+        <label>মাস</label>
+        <select id="fMonth"></select>
+      </div>
+      <div class="fld2">
+        <label>বছর</label>
+        <select id="fYear"></select>
+      </div>
+      <div class="fld2">
+        <label>বিবরণ <small>(ঐচ্ছিক)</small></label>
+        <input type="text" id="fDesc" placeholder="যেমন: রুই মাছ, শাকসবজি…" maxlength="60">
+      </div>
+      <div class="fld2">
+        <label>টাকা (৳)</label>
+        <input type="number" id="fAmt" inputmode="decimal" min="1" step="0.01" placeholder="০" required>
+      </div>
+      <button type="submit" class="btn" id="addBtn">✓ খরচ যোগ করুন</button>
+      <div class="formmsg" id="formMsg"></div>
+    </form>
+  </section>
+
+  <section class="card" id="listCard">
+    <div class="listHead">
+      <h4 id="listTitle">খরচের তালিকা</h4>
+      <span class="cnt" id="listCount">০টি</span>
+    </div>
+    <div id="listWrap">
+      <ul class="list" id="expList"></ul>
+    </div>
+  </section>
+
+  <section class="card" id="yearCard">
+    <div class="chartTitle" id="yearTitle">বছরের চিত্র</div>
+    <canvas id="yearChart" role="img" aria-label="নির্বাচিত বছরের ১২ মাসের খরচের বার চার্ট"></canvas>
+    <p class="hint">নির্বাচিত বছরের ১২ মাসের মোট খরচ — কোন মাসে কত গেছে, এক নজরে। ডেটা সরাসরি Firebase থেকে আসে।</p>
+  </section>
+</div>
+
+<footer id="foot" hidden>সব ডেটা <span class="fb">Google Firebase</span> ক্লাউডে সুরক্ষিত — যেকোনো যন্ত্র থেকে লগ ইন করলেই একই হিসাব পাবেন।</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* ================= সহায়ক ================= */
+var $ = function(id){ return document.getElementById(id); };
+var BN = {0:'০',1:'১',2:'২',3:'৩',4:'৪',5:'৫',6:'৬',7:'৭',8:'৮',9:'৯'};
+function bn(n){
+  var s = String(n), o = '';
+  for (var i=0;i<s.length;i++){ o += (BN[s[i]] !== undefined) ? BN[s[i]] : s[i]; }
+  return o;
+}
+function money(n){
+  var v = Math.round(n*100)/100;
+  var p = v.toFixed(2).split('.');
+  var ip = p[0], dec = p[1];
+  var l3 = ip.slice(-3), rest = ip.slice(0,-3);
+  var g = rest ? rest + ',' + l3 : l3;
+  var shown = g + (dec !== '00' ? '.' + dec : '');
+  return '৳' + ' ' + bn(shown);
+}
+var MONTHS = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var MSHORT = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+function pad2(n){ return (n<10?'0':'') + n; }
+function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+
+/* টোস্ট */
+var toastT;
+function toast(m, isErr){
+  var t = $('toast');
+  t.textContent = m;
+  t.classList.toggle('err', !!isErr);
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+/* ================= Firebase ================= */
+var db = null, auth = null, me = null;
+var unsubs = { data:null, doc:null };
+var expenses = [];
+var busy = false;
+
+function isConfigOk(){
+  return typeof firebaseConfig === 'object' && firebaseConfig.apiKey &&
+         firebaseConfig.apiKey.indexOf('এখানে') === -1;
+}
+
+function initFirebase(){
+  if (!isConfigOk()){
+    $('loader').hidden = true;
+    $('authWrap').hidden = false;
+    $('loginMsg').textContent = '⚠ ফাইলের ভেতরের firebaseConfig এখনো বসানো হয়নি — README-র ধাপ ৩ দেখুন।';
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    db.settings({ ignoreUndefinedProperties:true });
+    try{ firebase.firestore().enablePersistence({ cache: firebase.firestore().memoryLocalCache }).catch(function(){}); }catch(e){}
+    auth = firebase.auth();
+    try{ auth.useDeviceLanguage(); }catch(e){}
+    auth.onAuthStateChanged(onAuth);
+    window.addEventListener('online',  function(){ $('netbar').hidden = true;  });
+    window.addEventListener('offline', function(){ $('netbar').hidden = false; });
+    if (!navigator.onLine) $('netbar').hidden = false;
+  }catch(err){
+    $('loader').hidden = true;
+    $('authWrap').hidden = false;
+    $('loginMsg').textContent = '⚠ Firebase সংযোগে সমস্যা: ' + (err && err.code ? err.code : 'unknown');
+  }
+}
+
+/* ---- ফোন নম্বর পরিষ্কার ---- */
+function cleanMobile(raw){
+  var m = String(raw || '').replace(/[^0-9]/g,'');
+  if (m.indexOf('880') === 0 && m.length === 13) m = '0' + m.slice(3);
+  if (m.length === 10 && m.charAt(0) === '1') m = '0' + m;
+  return m;
+}
+function validMobile(m){ return /^01[3-9]\d{8}$/.test(m); }
+function toIntl(m){ return '+880' + m.slice(1); }
+
+/* ---- ত্রুটি-বার্তা বাংলায় ---- */
+var ERR_MAP = {
+  'auth/invalid-credential':'মোবাইল নম্বর বা পাসওয়ার্ড ভুল।',
+  'auth/wrong-password':'পাসওয়ার্ড মিলছে না।',
+  'auth/user-not-found':'এই নম্বরে কোনো অ্যাকাউন্ট নেই — আগে সাইন আপ করুন।',
+  'auth/invalid-phone-number':'মোবাইল নম্বরটি সঠিক নয় (০১ দিয়ে শুরু, ১১ সংখ্যা)।',
+  'auth/too-many-requests':'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পরে আবার করুন।',
+  'auth/network-request-failed':'ইন্টারনেট সংযোগ নেই — দেখে আবার চেষ্টা করুন।',
+  'auth/email-already-in-use':'এই মোবাইল নম্বরে অ্যাকাউন্ট আছে — লগ ইন করুন।',
+  'auth/weak-password':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+  'auth/invalid-verification-code':'OTP কোডটি ভুল।',
+  'auth/code-expired':'OTP-র সময় শেষ — আবার OTP নিন।',
+  'auth/credential-already-in-use':'এই মোবাইল নম্বরে আলাদা অ্যাকাউন্ট আছে।',
+  'auth/operation-not-allowed':'Firebase কনসোলে Phone ও Email/Password সাইন-ইন চালু করা হয়নি (README ধাপ ৩)।',
+  'auth/missing-verification-code':'OTP কোডটি লিখুন।',
+  'auth/missing-verification-id':'OTP সেশন নেই — আবার OTP নিন।',
+  'auth/quota-exceeded':'আজকের SMS সীমা শেষ — কাল আবার চেষ্টা করুন।'
+};
+function errMsg(code){
+  if (ERR_MAP[code]) return ERR_MAP[code];
+  if (/SMS_GEO|BLOCKING|billing/i.test(code||'')) return 'SMS পাঠানো যায়নি — Blaze প্ল্যান ও SMS অঞ্চল-নীতি পরীক্ষা করুন (README ধাপ ৬)।';
+  return 'সমস্যা হলো: ' + (code || 'অজানা ত্রুটি');
+}
+function shake(el){ el.classList.remove('errShake'); void el.offsetWidth; el.classList.add('errShake'); }
+
+function busyOn(btn, txt){
+  busy = true;
+  if (btn){ btn.disabled = true; btn.dataset.old = btn.textContent; btn.textContent = txt || 'অপেক্ষা করুন…'; }
+}
+function busyOff(btn){
+  busy = false;
+  if (btn){ btn.disabled = false; if (btn.dataset.old) btn.textContent = btn.dataset.old; }
+}
+
+/* ================= অথ প্রবাহ ================= */
+var AUTH_FORMS = ['loginForm','signupForm','forgotForm','otpForm','newPassForm'];
+function showAuthForm(id){ AUTH_FORMS.forEach(function(f){ $(f).hidden = (f !== id); }); }
+
+var confirmationResult = null;   /* OTP সেশন */
+var otpFor = null;                /* 'signup' | 'recover' */
+var pendingPhone = null, pendingPass = null, pendingName = null;
+var recoverPhoneUser = null;
+
+function resetAuthFields(){
+  ['liMobile','liPass','suName','suMobile','suPass','suPass2','fpMobile','otpInput','npPass','npPass2']
+    .forEach(function(i){ $(i).value = ''; });
+  ['loginMsg','signupMsg','fpMsg','otpMsg','npMsg'].forEach(function(i){ $(i).textContent = ''; });
+  confirmationResult = null; otpFor = null;
+  recoverPhoneUser = null;
+}
+
+/* reCAPTCHA (অদৃশ্য) — OTP পাঠানোর সময় স্বয়ংক্রিয় */
+function ensureRecaptcha(){
+  if (recaptchaVerifier) return recaptchaVerifier;
+  recaptchaVerifier = new firebase.auth.RecaptchaVerifier('loader', { size:'invisible' });
+  return recaptchaVerifier;
+}
+var recaptchaVerifier = null;
+
+/* ---- লগ ইন ---- */
+$('loginForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var msg = $('loginMsg');
+  var m = cleanMobile($('liMobile').value);
+  var p = $('liPass').value;
+  if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (০১ দিয়ে শুরু)।'; return; }
+  if (!p){ msg.textContent = 'পাসওয়ার্ড লিখুন।'; return; }
+  msg.textContent = '';
+  busyOn($('loginBtn'), 'লগ ইন হচ্ছে…');
+  auth.signInWithEmailAndPassword(m + '@bazarhisab.app', p)
+    .then(function(){ busyOff($('loginBtn')); })
+    .catch(function(err){
+      busyOff($('loginBtn'));
+      msg.textContent = errMsg(err && err.code);
+      shake(msg);
+    });
+});
+
+/* ---- সাইন আপ ---- */
+$('signupForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var msg = $('signupMsg');
+  var name = $('suName').value.trim();
+  var m = cleanMobile($('suMobile').value);
+  var p = $('suPass').value, p2 = $('suPass2').value;
+  if (!name){ msg.textContent = 'আপনার নাম লিখুন।'; return; }
+  if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (০১৩–০১৯ যেকোনো অপারেটর)।'; return; }
+  if (p.length < 6){ msg.textContent = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'; return; }
+  if (p !== p2){ msg.textContent = 'দুটি পাসওয়ার্ড এক নয়।'; return; }
+  msg.textContent = '';
+
+  pendingName = name; pendingPhone = m; pendingPass = p;
+
+  busyOn($('signupBtn'), 'অ্যাকাউন্ট তৈরি হচ্ছে…');
+  auth.createUserWithEmailAndPassword(m + '@bazarhisab.app', p)
+    .then(function(cred){
+      /* প্রোফাইল Firestore-এ */
+      return db.collection('users').doc(cred.user.uid).set({
+        name: name, phone: m,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    })
+    .then(function(){
+      /* লগইন করা মূল অ্যাকাউন্টেই ফোন নম্বর OTP দিয়ে লিংক করি */
+      var rv = ensureRecaptcha();
+      return auth.currentUser.linkWithPhoneNumber(toIntl(m), rv);
+    })
+    .then(function(conf){
+      confirmationResult = conf;
+      otpFor = 'signup';
+      busyOff($('signupBtn'));
+      $('otpPhone').textContent = bn(m);
+      showAuthForm('otpForm');
+      toast('✓ অ্যাকাউন্ট তৈরি হয়েছে — মোবাইলে পাঠানো OTP লিখুন');
+    })
+    .catch(function(err){
+      busyOff($('signupBtn'));
+      msg.textContent = errMsg(err && err.code);
+      shake(msg);
+    });
+});
+
+/* ---- পাসওয়ার্ড ভুলে গেছেন → ফোন OTP ---- */
+$('forgotForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var msg = $('fpMsg');
+  var m = cleanMobile($('fpMobile').value);
+  if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।'; return; }
+  msg.textContent = '';
+  pendingPhone = m;
+  busyOn($('fpBtn'), 'OTP পাঠানো হচ্ছে…');
+  var rv = ensureRecaptcha();
+  auth.signInWithPhoneNumber(toIntl(m), rv).then(function(conf){
+    confirmationResult = conf;
+    otpFor = 'recover';
+    busyOff($('fpBtn'));
+    $('otpPhone').textContent = bn(m);
+    showAuthForm('otpForm');
+    toast('📩 মোবাইলে OTP পাঠানো হয়েছে');
+  }).catch(function(err){
+    busyOff($('fpBtn'));
+    msg.textContent = errMsg(err && err.code);
+    shake(msg);
+  });
+});
+
+/* ---- OTP পুনরায় পাঠানো ---- */
+$('resendOtp').addEventListener('click', function(){
+  if (!pendingPhone || !validMobile(pendingPhone)) return;
+  var msg = $('otpMsg');
+  msg.textContent = '';
+  var self = this;
+  busyOn(self, 'পাঠানো হচ্ছে…');
+  var rv = ensureRecaptcha();
+  var p = (otpFor === 'signup')
+    ? auth.currentUser.linkWithPhoneNumber(toIntl(pendingPhone), rv)
+    : auth.signInWithPhoneNumber(toIntl(pendingPhone), rv);
+  p.then(function(conf){
+    confirmationResult = conf;
+    busyOff(self);
+    toast('📩 নতুন OTP পাঠানো হয়েছে');
+  }).catch(function(err){
+    busyOff(self);
+    msg.textContent = errMsg(err && err.code);
+  });
+});
+
+/* ---- OTP যাচাই ---- */
+$('otpForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var msg = $('otpMsg');
+  var code = $('otpInput').value.replace(/[^0-9]/g,'');
+  if (!confirmationResult){ msg.textContent = 'আগে OTP পাঠানো হয়নি।'; return; }
+  if (code.length !== 6){ msg.textContent = '৬ সংখ্যার OTP কোডটি লিখুন।'; return; }
+  msg.textContent = '';
+  var btn = this.querySelector('.btn');
+  busyOn(btn, 'যাচাই হচ্ছে…');
+  confirmationResult.confirm(code).then(function(cred){
+    if (otpFor === 'signup'){
+      /* ফোন নম্বর মূল অ্যাকাউন্টে লিংক হয়েছে — প্রোফাইলে নম্বর রেকর্ড */
+      return db.collection('users').doc(me.uid).update({
+        phoneVerified: true,
+        phone: pendingPhone
+      }).then(function(){
+        busyOff(btn);
+        resetAuthFields();
+        toast('✓ মোবাইল নম্বর যাচাই সম্পূর্ণ');
+      });
+    } else {
+      /* recover: ফোন দিয়ে লগইন হয়েছে — এখন নতুন পাসওয়ার্ড */
+      busyOff(btn);
+      recoverPhoneUser = cred.user;
+      showAuthForm('newPassForm');
+      toast('✓ OTP যাচাই হয়েছে — নতুন পাসওয়ার্ড দিন');
+    }
+  }).catch(function(err){
+    busyOff(btn);
+    msg.textContent = errMsg(err && err.code);
+    shake(msg);
+  });
+});
+
+/* ---- নতুন পাসওয়ার্ড ---- */
+$('newPassForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var msg = $('npMsg');
+  var p = $('npPass').value, p2 = $('npPass2').value;
+  if (p.length < 6){ msg.textContent = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'; return; }
+  if (p !== p2){ msg.textContent = 'দুটি পাসওয়ার্ড এক নয়।'; return; }
+  var user = auth.currentUser;
+  if (!user){ msg.textContent = 'সেশন নেই — আবার OTP নিন।'; return; }
+  msg.textContent = '';
+  var btn = this.querySelector('.btn');
+  busyOn(btn, 'সেভ হচ্ছে…');
+  user.updatePassword(p).then(function(){
+    busyOff(btn);
+    toast('✓ পাসওয়ার্ড বদলে গেছে');
+    /* ফোন-সেশন থেকে বেরিয়ে লগ ইন ভিউতে যাই */
+    var keepPhone = pendingPhone;
+    return auth.signOut().then(function(){
+      resetAuthFields();
+      if (keepPhone) $('liMobile').value = keepPhone;
+      showAuthForm('loginForm');
+    });
+  }).catch(function(err){
+    busyOff(btn);
+    msg.textContent = errMsg(err && err.code);
+  });
+});
+
+/* ---- ভিউ-পরিবর্তন বাটন ---- */
+$('toSignup').addEventListener('click', function(){ resetAuthFields(); showAuthForm('signupForm'); });
+$('toForgot').addEventListener('click', function(){ resetAuthFields(); showAuthForm('forgotForm'); });
+$('backLogin1').addEventListener('click', function(){ resetAuthFields(); showAuthForm('loginForm'); });
+$('backLogin2').addEventListener('click', function(){ resetAuthFields(); showAuthForm('loginForm'); });
+$('backLogin3').addEventListener('click', function(){ resetAuthFields(); showAuthForm('loginForm'); });
+
+/* ================= ডেটা সাবস্ক্রিপশন (Firestore লাইভ) ================= */
+function onAuth(user){
+  if (user){
+    me = user;
+    $('app').hidden = false;
+    $('authWrap').hidden = true;
+    $('foot').hidden = false;
+    $('whoTxt').textContent = '…';
+    subscribeData();
+  } else {
+    me = null;
+    if (unsubs.data){ try{ unsubs.data(); }catch(e){} unsubs.data = null; }
+    if (unsubs.doc){ try{ unsubs.doc(); }catch(e){} unsubs.doc = null; }
+    expenses = [];
+    $('app').hidden = true;
+    $('authWrap').hidden = false;
+    $('foot').hidden = true;
+    $('whoTxt').textContent = '—';
+    renderAll();
+  }
+  $('loader').hidden = true;
+}
+
+function subscribeData(){
+  var uid = me.uid;
+  if (unsubs.doc){ try{ unsubs.doc(); }catch(e){} }
+  unsubs.doc = db.collection('users').doc(uid).onSnapshot(function(snap){
+    if (snap.exists){
+      var d = snap.data() || {};
+      $('whoTxt').textContent = (d.name || 'ব্যবহারকারী') + ' • ' + bn(d.phone || '');
+    }
+  }, function(err){ console.warn('profile', err && err.code); });
+
+  if (unsubs.data){ try{ unsubs.data(); }catch(e){} }
+  unsubs.data = db.collection('users').doc(uid).collection('expenses')
+    .orderBy('date','desc').onSnapshot(function(snap){
+      expenses = [];
+      snap.forEach(function(doc){
+        var d = doc.data();
+        expenses.push({
+          id: doc.id,
+          d: d.date,           /* 'YYYY-MM-DD' */
+          t: d.note || '',
+          a: Number(d.amount) || 0
+        });
+      });
+      if (me) renderAll();
+    }, function(err){
+      console.error('expenses', err && err.code);
+      toast('⚠ ডেটা আনা যায়নি: ' + (err && err.code || ''), true);
+    });
+}
+
+/* ================= মাস-বছর সিলেক্টর ================= */
+var now = new Date();
+var cur = { y: now.getFullYear(), m: now.getMonth() };
+
+function initSelectors(){
+  var selM = $('selMonth'), selY = $('selYear');
+  var i, o;
+  for (i=0;i<12;i++){
+    o = document.createElement('option'); o.value = i; o.textContent = MONTHS[i];
+    selM.appendChild(o);
+  }
+  var thisY = now.getFullYear();
+  for (i=thisY; i>=thisY-10; i--){
+    o = document.createElement('option'); o.value = i; o.textContent = bn(i);
+    selY.appendChild(o);
+  }
+  selM.value = String(cur.m); selY.value = String(cur.y);
+  selM.addEventListener('change', function(){ cur.m = parseInt(selM.value,10); renderAll(); });
+  selY.addEventListener('change', function(){ cur.y = parseInt(selY.value,10); renderAll(); });
+  $('todayBtn').addEventListener('click', function(){
+    cur.m = now.getMonth(); cur.y = now.getFullYear();
+    selM.value = String(cur.m); selY.value = String(cur.y);
+    renderAll();
+    toast('চলতি মাস দেখানো হচ্ছে');
+  });
+
+  /* তারিখ: দিন-মাস-বছর */
+  var fM = $('fMonth'), fY = $('fYear');
+  for (i=0;i<12;i++){
+    o = document.createElement('option'); o.value = i+1; o.textContent = MONTHS[i];
+    fM.appendChild(o);
+  }
+  for (i=thisY+1; i>=thisY-10; i--){
+    o = document.createElement('option'); o.value = i; o.textContent = bn(i);
+    fY.appendChild(o);
+  }
+  fM.value = String(now.getMonth()+1);
+  fY.value = String(now.getFullYear());
+  fillDays();
+  fM.addEventListener('change', fillDays);
+  fY.addEventListener('change', fillDays);
+}
+
+function fillDays(){
+  var fD = $('fDay'), fM = $('fMonth'), fY = $('fYear');
+  var y = parseInt(fY.value,10), m = parseInt(fM.value,10)-1;
+  var n = daysInMonth(y,m);
+  var prev = fD.value ? parseInt(fD.value,10) : now.getDate();
+  fD.innerHTML = '';
+  for (var i=1;i<=n;i++){
+    var o = document.createElement('option');
+    o.value = i; o.textContent = bn(i);
+    fD.appendChild(o);
+  }
+  fD.value = String(Math.min(prev, n));
+}
+
+/* ================= খরচ যোগ ================= */
+$('addForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  if (!me){ toast('আগে লগ ইন করুন', true); return; }
+  if (busy) return;
+  var msg = $('formMsg');
+  var d = parseInt($('fDay').value,10);
+  var mo = parseInt($('fMonth').value,10);
+  var y = parseInt($('fYear').value,10);
+  var t = $('fDesc').value.trim();
+  var a = parseFloat($('fAmt').value);
+  if (!d || !mo || !y){ msg.textContent = 'তারিখ (দিন-মাস-বছর) বেছে নিন।'; return; }
+  if (y > now.getFullYear() ||
+      (y === now.getFullYear() && mo > now.getMonth()+1) ||
+      (y === now.getFullYear() && mo === now.getMonth()+1 && d > now.getDate())){
+    msg.textContent = 'ভবিষ্যতের তারিখ দেওয়া যাবে না।'; return;
+  }
+  if (isNaN(a) || a <= 0){ msg.textContent = 'টাকার পরিমাণ সঠিকভাবে লিখুন (০-এর বেশি)।'; return; }
+  msg.textContent = '';
+  var dateStr = y + '-' + pad2(mo) + '-' + pad2(d);
+  busyOn($('addBtn'), 'সেভ হচ্ছে…');
+  db.collection('users').doc(me.uid).collection('expenses').add({
+    date: dateStr,
+    note: t,
+    amount: Math.round(a*100)/100,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    busyOff($('addBtn'));
+    $('fDesc').value = ''; $('fAmt').value = '';
+    cur.y = y; cur.m = mo-1;              /* নতুন এন্ট্রির মাসে ভিউ */
+    $('selMonth').value = String(cur.m);
+    $('selYear').value = String(cur.y);
+    renderAll();
+    toast('✓ খরচ Firebase-এ সেভ হয়েছে');
+  }).catch(function(err){
+    busyOff($('addBtn'));
+    msg.textContent = 'সেভ করা যায়নি: ' + ((err && err.code) || 'ত্রুটি');
+  });
+});
+
+/* ---- ডিলিট ---- */
+function delExpense(id){
+  if (!me || busy) return;
+  if (!confirm('এই খরচটি মুছে ফেলবেন?')) return;
+  db.collection('users').doc(me.uid).collection('expenses').doc(id).delete()
+    .then(function(){ toast('✓ মুছে ফেলা হয়েছে'); })
+    .catch(function(err){ toast('মুছতে সমস্যা: ' + ((err && err.code) || ''), true); });
+}
+
+/* ================= রেন্ডার ================= */
+function expensesOf(y,m){
+  var k = y + '-' + pad2(m+1);
+  return expenses.filter(function(e){ return e.d.slice(0,7) === k; });
+}
+function expensesOfYear(y){
+  return expenses.filter(function(e){ return parseInt(e.d.slice(0,4),10) === y; });
+}
+function sum(list){ return list.reduce(function(a,e){ return a + (Number(e.a)||0); }, 0); }
+
+function renderTotal(){
+  var list = expensesOf(cur.y, cur.m);
+  var total = sum(list);
+  $('totalLabel').textContent = 'মোট খরচ — ' + MONTHS[cur.m] + ' ' + bn(cur.y);
+  $('totalValue').textContent = money(total);
+  var cnt = list.length;
+  var mdays = daysInMonth(cur.y, cur.m);
+  var sub;
+  if (cnt === 0){ sub = 'এই মাসে কোনো খরচ লেখা হয়নি'; }
+  else {
+    var byDay = {};
+    list.forEach(function(e){ var d = parseInt(e.d.slice(8,10),10); byDay[d] = (byDay[d]||0) + e.a; });
+    var dCnt = Object.keys(byDay).length;
+    sub = bn(cnt) + 'টি খরচ • ' + bn(dCnt) + ' দিনে • মাসে ' + bn(mdays) + ' দিন';
+  }
+  $('totalSub').textContent = sub;
+}
+
+function renderList(){
+  var list = expensesOf(cur.y, cur.m);
+  var ul = $('expList');
+  ul.innerHTML = '';
+  $('listTitle').textContent = MONTHS[cur.m] + ' ' + bn(cur.y) + ' — খরচের তালিকা';
+  $('listCount').textContent = bn(list.length) + 'টি';
+  if (list.length === 0){
+    var li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'এই মাসে এখনো কোনো খরচ যোগ করা হয়নি — উপরের ফর্ম থেকে প্রথম খরচটি যোগ করুন।';
+    ul.appendChild(li);
+    return;
+  }
+  list.forEach(function(e){
+    var li = document.createElement('li');
+    var dt = document.createElement('span');
+    dt.className = 'dt';
+    dt.textContent = bn(parseInt(e.d.slice(8,10),10)) + ' ' + MSHORT[parseInt(e.d.slice(5,7),10)-1];
+    li.appendChild(dt);
+    var tx = document.createElement('span');
+    tx.className = 'tx';
+    tx.textContent = e.t || 'খরচ';
+    li.appendChild(tx);
+    var am = document.createElement('span');
+    am.className = 'amt';
+    am.textContent = money(e.a);
+    li.appendChild(am);
+    var del = document.createElement('button');
+    del.className = 'del'; del.type = 'button'; del.title = 'মুছুন';
+    del.textContent = '🗑';
+    del.addEventListener('click', function(){ delExpense(e.id); });
+    li.appendChild(del);
+    ul.appendChild(li);
+  });
+}
+
+/* ================= চার্ট ================= */
+function setupCanvas(c){
+  var dpr = window.devicePixelRatio || 1;
+  var rect = c.getBoundingClientRect();
+  var w = Math.max(rect.width, 150);
+  var h = c.clientHeight || 200;
+  c.width = w * dpr; c.height = h * dpr;
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  var ctx = c.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+function niceMax(v){
+  if (v <= 0) return 100;
+  var pow = Math.pow(10, Math.floor(Math.log(v)/Math.LN10));
+  var unit = pow/2;
+  var steps = Math.ceil(v/unit);
+  return unit * Math.max(steps, 2);
+}
+function drawBars(c, labels, values, colors){
+  var ctx = setupCanvas(c);
+  var dpr = window.devicePixelRatio || 1;
+  var W = c.width/dpr, H = c.height/dpr;
+  ctx.clearRect(0,0,W,H);
+  var maxV = niceMax(Math.max.apply(null, values.concat([1])));
+  var top = 14, bot = 22, left = 10;
+  var plotH = H - top - bot;
+  ctx.font = '10px "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#8aa08f';
+  ctx.strokeStyle = '#e4ebe6';
+  ctx.textAlign = 'left';
+  for (var g=0; g<=4; g++){
+    var gy = top + plotH - (plotH*g/4);
+    ctx.beginPath();
+    ctx.moveTo(left, gy+.5); ctx.lineTo(W-4, gy+.5);
+    if (g>0) ctx.stroke();
+    if (g % 2 === 0){ ctx.fillText(bn(Math.round(maxV*g/4)), left, gy-2); }
+  }
+  var n = labels.length;
+  if (n === 0) return;
+  var slot = (W - left - 6)/n;
+  var bw = Math.max(Math.min(slot-6, 34), 2);
+  for (var i=0;i<n;i++){
+    var v = values[i];
+    var bh = v > 0 ? (plotH*v/maxV) : 0;
+    var x = left + slot*i + (slot-bw)/2;
+    var y = top + plotH - bh;
+    ctx.fillStyle = (colors && colors[i]) || '#0f5132';
+    if (v > 0 && bw > 2){
+      var r = Math.min(4, bw/2);
+      ctx.beginPath();
+      ctx.moveTo(x, top+plotH);
+      ctx.lineTo(x, y+r);
+      ctx.quadraticCurveTo(x, y, x+r, y);
+      ctx.lineTo(x+bw-r, y);
+      ctx.quadraticCurveTo(x+bw, y, x+bw, y+r);
+      ctx.lineTo(x+bw, top+plotH);
+      ctx.closePath(); ctx.fill();
+    } else if (v > 0){
+      ctx.fillRect(x, y, bw, bh);
+    }
+    ctx.fillStyle = '#5b6b60';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], left + slot*i + slot/2, H-6);
+    ctx.textAlign = 'left';
+  }
+}
+function renderYear(){
+  $('yearTitle').textContent = bn(cur.y) + ' সালের মাসিক খরচের চিত্র';
+  var labels=[], values=[], colors=[];
+  for (var m=0;m<12;m++){
+    labels.push(MSHORT[m]);
+    values.push(Math.round(sum(expensesOf(cur.y,m))));
+    colors.push(m === cur.m ? '#0f5132' : '#a4ccb5');
+  }
+  drawBars($('yearChart'), labels, values, colors);
+}
+
+function renderAll(){
+  renderTotal();
+  renderList();
+  renderYear();
+}
+
+/* ================= লগ আউট ================= */
+$('logoutBtn').addEventListener('click', function(){
+  if (unsubs.data){ try{ unsubs.data(); }catch(e){} unsubs.data = null; }
+  if (unsubs.doc){ try{ unsubs.doc(); }catch(e){} unsubs.doc = null; }
+  auth.signOut().then(function(){
+    resetAuthFields();
+    showAuthForm('loginForm');
+    toast('লগ আউট হয়েছে');
+  });
+});
+
+/* ================= রিসাইজ ================= */
+window.addEventListener('resize', function(){
+  clearTimeout(window.__rz);
+  window.__rz = setTimeout(function(){ if (me) renderAll(); }, 160);
+});
+
+/* ================= শুরু ================= */
+function boot(){
+  initSelectors();
+  renderAll();
+  initFirebase();
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
