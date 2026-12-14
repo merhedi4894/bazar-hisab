@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>দৈনন্দিন বাজারের হিসাব</title>
+<style>
+  :root{
+    --green:#1b6e3f; --green2:#2e9e5b; --bg:#eef2ee; --card:#ffffff;
+    --text:#1f2d24; --muted:#5b6b60; --line:#dce5dc; --red:#c0392b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:"Noto Sans Bengali","Hind Siliguri","SolaimanLipi",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  header.top{
+    background:linear-gradient(135deg,#14512f,var(--green2));
+    color:#fff; padding:1.4rem 1rem 2.2rem;
+  }
+  header.top .inner{max-width:980px;margin:0 auto}
+  header.top h1{font-size:clamp(1.35rem,4.5vw,2.1rem); font-weight:800; letter-spacing:.5px}
+  header.top .todaypill{
+    display:inline-flex; gap:.4rem; align-items:center; margin-top:.8rem;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
+    padding:.3rem .85rem; border-radius:99px; font-size:.88rem;
+  }
+  .userbar{
+    display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.7rem;
+    background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.3);
+    border-radius:12px; padding:.45rem .8rem; font-size:.9rem;
+  }
+  .userbar .who{flex:1; min-width:120px}
+  .userbar button{
+    border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12);
+    color:#fff; border-radius:9px; padding:.35rem .8rem; font:inherit; font-size:.85rem;
+    font-weight:700; cursor:pointer;
+  }
+  .userbar button:active{background:rgba(255,255,255,.28)}
+  main{max-width:980px; margin:0 auto; padding:0 1rem 2rem}
+  .card{
+    background:var(--card); border-radius:16px; padding:1.1rem 1.15rem;
+    box-shadow:0 2px 10px rgba(27,60,40,.08); margin-top:1rem;
+  }
+  /* ---- সময় নির্বারক ---- */
+  .monthbar{display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:1rem}
+  .seg{display:inline-flex; border:1.5px solid var(--line); border-radius:12px; overflow:hidden; background:#fff}
+  .seg button{
+    border:none; background:#fff; padding:.5rem 1.05rem; font:inherit; font-size:.9rem;
+    font-weight:700; color:var(--muted); cursor:pointer;
+  }
+  .seg button.on{background:var(--green); color:#fff}
+  .monthbar .mlabel{flex:1; text-align:center; min-width:130px}
+  .monthbar .mlabel .m{display:block; font-size:1.25rem; font-weight:800; color:var(--green)}
+  .monthbar .mlabel .y{font-size:.85rem; color:var(--muted)}
+  .navbtn{
+    width:44px; height:44px; border-radius:12px; border:1px solid var(--line);
+    background:#fff; font-size:1.35rem; line-height:1; color:var(--green);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .navbtn:active{background:#e7efe9}
+  .ghost{
+    border:1px solid var(--line); background:#fff; color:var(--green);
+    border-radius:10px; padding:.45rem .9rem; font-size:.85rem; cursor:pointer; font-weight:700;
+  }
+  .ghost:active{background:#e7efe9}
+  /* ---- পরিসংখ্যান ---- */
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.7rem; margin-top:1rem}
+  .stat{background:var(--card); border-radius:14px; padding:.85rem .9rem; box-shadow:0 2px 10px rgba(27,60,40,.08)}
+  .stat .v{font-size:clamp(1.05rem,4vw,1.4rem); font-weight:800; color:var(--green)}
+  .stat .l{font-size:.8rem; color:var(--muted)}
+  .stat .s{font-size:.75rem; color:#8aa08f; min-height:1.1em}
+  /* ---- চার্ট ---- */
+  canvas{display:block; width:100%}
+  #yearChart{height:195px}
+  #trendChart{height:195px}
+  .hint{font-size:.8rem; color:var(--muted); margin-top:.4rem}
+  /* ---- ফর্ম ---- */
+  form{display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:.75rem .9rem}
+  .field label{display:block; font-size:.8rem; font-weight:700; color:var(--muted); margin-bottom:.25rem}
+  .field input,.field select{
+    width:100%; padding:.6rem .7rem; border:1.5px solid var(--line); border-radius:10px;
+    font:inherit; font-size:.95rem; background:#fbfdfb; color:var(--text);
+  }
+  .field input:focus,.field select:focus{outline:none; border-color:var(--green2)}
+  .formmsg{grid-column:1/-1; color:var(--red); font-size:.85rem; min-height:1.2em; font-weight:700}
+  .btn{
+    border:none; border-radius:10px; padding:.7rem 1.2rem; font:inherit; font-weight:800;
+    cursor:pointer; background:var(--green); color:#fff; align-self:end;
+  }
+  .btn:active{background:#14512f}
+  .btn.full{width:100%; grid-column:1/-1}
+  /* ---- অথ কার্ড ---- */
+  .authcard{max-width:430px; margin-left:auto; margin-right:auto}
+  .authcard form{grid-template-columns:1fr}
+  .authcard .btn{width:100%; margin-top:.8rem}
+  .linkrow{display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; margin-top:.9rem}
+  .linkrow button, .backrow button{
+    border:none; background:none; color:var(--green); font:inherit; font-size:.86rem;
+    font-weight:700; cursor:pointer; padding:.2rem 0; text-decoration:underline;
+  }
+  .backrow{margin-top:.8rem}
+  .otpbox{
+    background:#fff8e1; border:1.5px dashed #d97706; padding:.7rem 1rem; border-radius:12px;
+    text-align:center; margin-top:.8rem;
+  }
+  .otpbox .code{font-size:1.45rem; font-weight:800; color:#92600a; letter-spacing:7px}
+  .otpbox .note{font-size:.75rem; color:var(--muted); line-height:1.5}
+  footer{text-align:center; color:#7d9083; font-size:.8rem; padding:1rem .8rem 1.6rem}
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px);
+    background:#1b6e3f; color:#fff; padding:.55rem 1.3rem; border-radius:99px;
+    font-size:.9rem; font-weight:700; opacity:0; transition:all .3s; pointer-events:none; z-index:9;
+    max-width:90vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (max-width:640px){
+    main{padding:0 .7rem 1.6rem}
+    .card{padding:.95rem .85rem}
+    .monthbar .mlabel{order:2; flex-basis:calc(100% - 110px)}
+    .monthbar .seg{order:0}
+    .monthbar .ghost{order:3}
+    .navbtn{order:1}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="inner">
+    <h1>দৈনন্দিন বাজারের হিসাব</h1>
+    <div class="todaypill">📅 <span id="todayStr">—</span></div>
+    <div class="userbar" id="userBar" hidden>
+      <span class="who" id="whoTxt">—</span>
+      <button id="logoutBtn" type="button">লগ আউট</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- লগ ইন -->
+  <section class="card authcard" id="viewLogin" hidden>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="liMobile">মোবাইল নম্বর</label>
+        <input type="tel" id="liMobile" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="14">
+      </div>
+      <div class="field">
+        <label for="liPass">পাসওয়ার্ড</label>
+        <input type="password" id="liPass" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড">
+      </div>
+      <button type="submit" class="btn full">লগ ইন</button>
+      <div class="formmsg" id="loginMsg"></div>
+    </form>
+    <div class="linkrow">
+      <button type="button" id="toSignup">নতুন অ্যাকাউন্ট খুলুন (সাইন আপ)</button>
+      <button type="button" id="toForgot">পাসওয়ার্ড ভুলে গেছেন?</button>
+    </div>
+  </section>
+
+  <!-- সাইন আপ -->
+  <section class="card authcard" id="viewSignup" hidden>
+    <form id="signupForm" novalidate>
+      <div class="field">
+        <label for="suName">নাম</label>
+        <input type="text" id="suName" autocomplete="name" placeholder="আপনার নাম" maxlength="40">
+      </div>
+      <div class="field">
+        <label for="suMobile">মোবাইল নম্বর</label>
+        <input type="tel" id="suMobile" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="14">
+      </div>
+      <div class="field">
+        <label for="suPass">পাসওয়ার্ড</label>
+        <input type="password" id="suPass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর">
+      </div>
+      <div class="field">
+        <label for="suPass2">পাসওয়ার্ড আবার লিখুন</label>
+        <input type="password" id="suPass2" autocomplete="new-password" placeholder="একই পাসওয়ার্ড">
+      </div>
+      <button type="submit" class="btn full">সাইন আপ</button>
+      <div class="formmsg" id="signupMsg"></div>
+    </form>
+    <div class="backrow">
+      <button type="button" id="backLogin1">← লগ ইনে ফিরে যান</button>
+    </div>
+  </section>
+
+  <!-- পাসওয়ার্ড পুনরুদ্ধার (OTP) -->
+  <section class="card authcard" id="viewForgot" hidden>
+    <form id="otpForm" novalidate>
+      <div class="field">
+        <label for="fpMobile">মোবাইল নম্বর</label>
+        <input type="tel" id="fpMobile" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="14">
+      </div>
+      <button type="submit" class="btn full" id="otpSendBtn">OTP পাঠান</button>
+      <div class="formmsg" id="fpMsg"></div>
+    </form>
+
+    <form id="otpVerifyForm" hidden novalidate>
+      <div class="otpbox">
+        <div class="code" id="otpShown">------</div>
+        <div class="note">এই অ্যাপটি সম্পূর্ণ অফলাইন, তাই আসল SMS পাঠানো সম্ভব নয় —
+        তাই ডেমো OTP এখানেই দেখানো হচ্ছে। আসল সার্ভার-ভিত্তিক অ্যাপে এটি আপনার মোবাইলে SMS হিসেবে যেত।</div>
+      </div>
+      <div class="field" style="margin-top:.8rem">
+        <label for="otpInput">OTP লিখুন (৬ সংখ্যা)</label>
+        <input type="text" id="otpInput" inputmode="numeric" maxlength="6" placeholder="------">
+      </div>
+      <button type="submit" class="btn full">যাচাই করুন</button>
+      <div class="formmsg" id="otpMsg"></div>
+    </form>
+
+    <form id="newPassForm" hidden novalidate>
+      <div class="field">
+        <label for="npPass">নতুন পাসওয়ার্ড</label>
+        <input type="password" id="npPass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর">
+      </div>
+      <div class="field">
+        <label for="npPass2">নতুন পাসওয়ার্ড আবার লিখুন</label>
+        <input type="password" id="npPass2" autocomplete="new-password" placeholder="একই পাসওয়ার্ড">
+      </div>
+      <button type="submit" class="btn full">পাসওয়ার্ড বদলান</button>
+      <div class="formmsg" id="npMsg"></div>
+    </form>
+
+    <div class="backrow">
+      <button type="button" id="backLogin2">← লগ ইনে ফিরে যান</button>
+    </div>
+  </section>
+
+  <!-- অ্যাপ (লগ ইনের পরে) -->
+  <div id="app" hidden>
+    <section class="card monthbar" aria-label="সময় নির্বাচন">
+      <div class="seg" id="modeSeg">
+        <button type="button" id="modeMonth" class="on">মাসিক</button>
+        <button type="button" id="modeYear">বার্ষিক</button>
+      </div>
+      <button class="navbtn" id="prevBtn" aria-label="আগে">‹</button>
+      <div class="mlabel"><span class="m" id="labelMain">—</span><span class="y" id="labelSub">—</span></div>
+      <button class="navbtn" id="nextBtn" aria-label="পরে">›</button>
+      <button class="ghost" id="todayBtn">চলতি সময়</button>
+    </section>
+
+    <section class="stats" aria-label="সারসংক্ষেপ">
+      <div class="stat"><div class="v" id="sv0">—</div><div class="l" id="sl0">—</div><div class="s" id="ss0"></div></div>
+      <div class="stat"><div class="v" id="sv1">—</div><div class="l" id="sl1">—</div><div class="s" id="ss1"></div></div>
+      <div class="stat"><div class="v" id="sv2">—</div><div class="l" id="sl2">—</div><div class="s" id="ss2"></div></div>
+      <div class="stat"><div class="v" id="sv3">—</div><div class="l" id="sl3">—</div><div class="s" id="ss3"></div></div>
+    </section>
+
+    <section class="card" id="yearCard" hidden>
+      <canvas id="yearChart" role="img" aria-label="নির্বাচিত বছরের ১২ মাসের খরচের বার চার্ট"></canvas>
+      <p class="hint">বছরের প্রতিটি মাসের মোট খরচ — কোন মাসে কত গেছে এক নজরে।</p>
+    </section>
+
+    <section class="card">
+      <form id="addForm" novalidate>
+        <div class="field">
+          <label for="fDate">তারিখ</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fCat">খাত</label>
+          <select id="fCat"></select>
+        </div>
+        <div class="field">
+          <label for="fDesc">বিবরণ <small>(ঐচ্ছিক)</small></label>
+          <input type="text" id="fDesc" placeholder="যেমন: রুই মাছ, শাকসবজি…" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="fAmt">টাকা (৳)</label>
+          <input type="number" id="fAmt" inputmode="decimal" min="1" step="0.01" placeholder="0" required>
+        </div>
+        <button type="submit" class="btn">✓ যোগ করুন</button>
+        <div class="formmsg" id="formMsg"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <canvas id="trendChart" role="img" aria-label="শেষ ৬ মাসের মোট খরচের বার চার্ট"></canvas>
+      <p class="hint">শেষ ৬ মাসের মোট খরচের ধারা — কোন মাসে কত খরচ হয়েছিল, এক নজরে তুলনা।</p>
+    </section>
+  </div>
+</main>
+
+<footer>সব ডেটা আপনার এই ব্রাউজারেই (localStorage) সংরক্ষিত থাকে — কোনো সার্ভারে পাঠানো হয় না।</footer>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============ সহায়ক ফাংশন ============ */
+var $ = function(id){ return document.getElementById(id); };
+var BN_DIGITS = { 0:'০',1:'১',2:'২',3:'৩',4:'৪',5:'৫',6:'৬',7:'৭',8:'৮',9:'৯' };
+function bnNum(n){
+  var s = String(n), out = '';
+  for (var i=0;i<s.length;i++){
+    if (BN_DIGITS[s[i]] !== undefined) out += BN_DIGITS[s[i]];
+    else out += s[i];
+  }
+  return out;
+}
+function money(n){
+  var v = Math.round(n*100)/100;
+  var parts = v.toFixed(2).split('.');
+  var intPart = parts[0], dec = parts[1];
+  var last3 = intPart.slice(-3), rest = intPart.slice(0,-3);
+  var grouped = rest ? rest + ',' + last3 : last3;
+  var shown = grouped + (dec !== '00' ? '.' + dec : '');
+  return '৳' + ' ' + bnNum(shown);
+}
+var MONTHS = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var MONTHS_SHORT = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+function pad2(n){ return (n<10?'0':'') + n; }
+
+/* ============ খাত ও রং ============ */
+var CATS = [
+  { key:'kacha', name:'কাঁচা বাজার', color:'#1b6e3f' },
+  { key:'mach', name:'মাছ–মাংস', color:'#0e7490' },
+  { key:'chal', name:'চাল–তেল–মসলা', color:'#b45309' },
+  { key:'dudh', name:'দুধ–ডিম', color:'#7c3aed' },
+  { key:'bakery', name:'ব্রেড–নাস্তা', color:'#be185d' },
+  { key:'bazar', name:'দোকানের বাজার', color:'#4d7c0f' },
+  { key:'other', name:'অন্যান্য', color:'#64748b' }
+];
+
+/* ============ অ্যাকাউন্ট স্টোর (সব ব্যবহারকারী এক ব্রাউজারে) ============ */
+var LS_USERS = 'bazarUsersV1';
+var LS_SESSION = 'bazarSessionV1';
+
+function loadUsers(){
+  try{
+    var o = JSON.parse(localStorage.getItem(LS_USERS));
+    if (o && typeof o === 'object') return o;
+  }catch(e){}
+  return {};
+}
+function saveUsers(users){
+  try{ localStorage.setItem(LS_USERS, JSON.stringify(users)); }
+  catch(e){ toast('⚠ সংরক্ষণ করা যায়নি (স্টোরেজ ভরে গেছে?)'); }
+}
+/* সহজ হ্যাশ — আসল সার্ভার-ভিত্তিক অ্যাপে পাসওয়ার্ড সার্ভারেই হ্যাশ হয়;
+   এখানে localStorage-এ প্লেইন-টেক্সট না রেখে দ্রুত obfuscation দিচ্ছি */
+function hashPass(p){
+  var h = 5381;
+  for (var i=0;i<p.length;i++){ h = ((h*33) ^ p.charCodeAt(i)) >>> 0; }
+  var h2 = 52711;
+  for (var j=p.length-1;j>=0;j--){ h2 = ((h2*31) ^ p.charCodeAt(j)) >>> 0; }
+  return h.toString(16) + '-' + h2.toString(16);
+}
+function validMobile(m){
+  return /^[0-9]{11}$/.test(m);
+}
+
+/* ============ ব্যবহারকারীর ডেটা (প্রতি ব্যবহারকারীর আলাদা খরচ) ============ */
+function dataKey(mobile){ return 'bazarData_' + mobile; }
+function loadData(mobile){
+  try{
+    var o = JSON.parse(localStorage.getItem(dataKey(mobile)));
+    if (o && Array.isArray(o.expenses)) return o;
+  }catch(e){}
+  return { expenses: [] };
+}
+function saveData(mobile, d){
+  try{ localStorage.setItem(dataKey(mobile), JSON.stringify(d)); }
+  catch(e){ toast('⚠ ডেটা সংরক্ষণ করা যায়নি'); }
+}
+
+/* ============ সেশন ============ */
+var session = null;
+function loadSession(){
+  try{ session = JSON.parse(localStorage.getItem(LS_SESSION)); }catch(e){ session = null; }
+}
+function saveSession(){
+  try{ localStorage.setItem(LS_SESSION, JSON.stringify(session)); }catch(e){}
+}
+function clearSession(){
+  session = null;
+  try{ localStorage.removeItem(LS_SESSION); }catch(e){}
+}
+
+/* ============ বর্তমান অবস্থা ============ */
+var now = new Date();
+var cur = { y: now.getFullYear(), m: now.getMonth() };  // m: 0-11
+var mode = 'month'; // 'month' | 'year'
+var curData = { expenses: [] };
+
+/* ============ টোস্ট ============ */
+var toastT;
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
+
+/* ============ দৃশ্য পরিবর্তন ============ */
+var VIEWS = ['viewLogin','viewSignup','viewForgot','app'];
+function show(view){
+  VIEWS.forEach(function(v){ $(v).hidden = (v !== view); });
+  window.scrollTo(0,0);
+}
+
+/* ============ OTP অবস্থা ============ */
+var otpCode = null, otpMobile = null, otpExpires = 0, tries = 0;
+
+/* ============ সাইন আপ / লগ ইন / OTP ============ */
+function resetAuthMsgs(){
+  ['loginMsg','signupMsg','fpMsg','otpMsg','npMsg'].forEach(function(i){ $(i).textContent = ''; });
+  ['liMobile','liPass','suName','suMobile','suPass','suPass2','fpMobile','otpInput','npPass','npPass2']
+    .forEach(function(i){ $(i).value = ''; });
+  $('otpVerifyForm').hidden = true;
+  $('newPassForm').hidden = true;
+}
+
+function initAuth(){
+  $('loginForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var msg = $('loginMsg');
+    var m = $('liMobile').value.replace(/[\s-]/g,'');
+    var p = $('liPass').value;
+    var users = loadUsers();
+    if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।'; return; }
+    var u = users[m];
+    if (!u){ msg.textContent = 'এই নম্বরে কোনো অ্যাকাউন্ট নেই — আগে সাইন আপ করুন।'; return; }
+    if (u.p !== hashPass(p)){ msg.textContent = 'পাসওয়ার্ড মিলছে না।'; return; }
+    msg.textContent = '';
+    login(m);
+  });
+
+  $('signupForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var msg = $('signupMsg');
+    var name = $('suName').value.trim();
+    var m = $('suMobile').value.replace(/[\s-]/g,'');
+    var p = $('suPass').value;
+    var p2 = $('suPass2').value;
+    var users = loadUsers();
+    if (!name){ msg.textContent = 'আপনার নাম লিখুন।'; return; }
+    if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন 01712345678)।'; return; }
+    if (users[m]){ msg.textContent = 'এই নম্বরে অ্যাকাউন্ট আছে — লগ ইন করুন।'; return; }
+    if (p.length < 6){ msg.textContent = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'; return; }
+    if (p !== p2){ msg.textContent = 'দুটি পাসওয়ার্ড এক নয়।'; return; }
+    users[m] = { n: name, p: hashPass(p) };
+    saveUsers(users);
+    saveData(m, { expenses: [] });
+    msg.textContent = '';
+    toast('✓ অ্যাকাউন্ট তৈরি হয়েছে');
+    login(m);
+  });
+
+  $('toSignup').addEventListener('click', function(){ resetAuthMsgs(); show('viewSignup'); });
+  $('toForgot').addEventListener('click', function(){ resetAuthMsgs(); show('viewForgot'); });
+  $('backLogin1').addEventListener('click', function(){ resetAuthMsgs(); show('viewLogin'); });
+  $('backLogin2').addEventListener('click', function(){ resetAuthMsgs(); show('viewLogin'); });
+
+  // OTP পাঠানো
+  $('otpForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var msg = $('fpMsg');
+    var m = $('fpMobile').value.replace(/[\s-]/g,'');
+    var users = loadUsers();
+    if (!validMobile(m)){ msg.textContent = 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।'; return; }
+    if (!users[m]){ msg.textContent = 'এই নম্বরে কোনো অ্যাকাউন্ট নেই।'; return; }
+    msg.textContent = '';
+    otpMobile = m;
+    otpCode = String(100000 + Math.floor(Math.random()*900000));
+    otpExpires = Date.now() + (5*60*1000); // ৫ মিনিট সময়
+    tries = 0;
+    $('otpShown').textContent = bnNum(otpCode);
+    $('otpInput').value = '';
+    $('otpVerifyForm').hidden = false;
+    $('newPassForm').hidden = true;
+    $('otpMsg').textContent = '';
+    toast('OTP তৈরি হয়েছে (ডেমো — উপরে দেখানো)');
+  });
+
+  // OTP যাচাই
+  $('otpVerifyForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var msg = $('otpMsg');
+    if (!otpCode || !otpMobile){ msg.textContent = 'আগে OTP পাঠান।'; return; }
+    if (Date.now() > otpExpires){ msg.textContent = 'OTP-র সময় শেষ — আবার পাঠান।'; return; }
+    if ($('otpInput').value.trim() !== otpCode){
+      tries++;
+      if (tries >= 3){
+        otpCode = null; otpMobile = null;
+        $('otpVerifyForm').hidden = true;
+        msg.textContent = '৩ বার ভুল — নতুন OTP নিন।';
+      } else {
+        msg.textContent = 'OTP মিলছে না (' + bnNum(tries) + '/৩ চেষ্টা বাকি)।';
+      }
+      return;
+    }
+    msg.textContent = '';
+    $('otpVerifyForm').hidden = true;
+    $('newPassForm').hidden = false;
+    toast('✓ OTP যাচাই হয়েছে');
+  });
+
+  // নতুন পাসওয়ার্ড
+  $('newPassForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var msg = $('npMsg');
+    var p = $('npPass').value, p2 = $('npPass2').value;
+    if (!otpMobile){ msg.textContent = 'আগে OTP যাচাই করুন।'; return; }
+    if (p.length < 6){ msg.textContent = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'; return; }
+    if (p !== p2){ msg.textContent = 'দুটি পাসওয়ার্ড এক নয়।'; return; }
+    var users = loadUsers();
+    if (!users[otpMobile]){ msg.textContent = 'অ্যাকাউন্ট খুঁজে পাওয়া গেল না।'; return; }
+    users[otpMobile].p = hashPass(p);
+    saveUsers(users);
+    otpCode = null; otpMobile = null;
+    msg.textContent = '';
+    resetAuthMsgs();
+    show('viewLogin');
+    toast('✓ পাসওয়ার্ড বদলে গেছে — এখন লগ ইন করুন');
+  });
+
+  $('logoutBtn').addEventListener('click', function(){
+    clearSession();
+    resetAuthMsgs();
+    show('viewLogin');
+    $('userBar').hidden = true;
+    toast('লগ আউট হয়েছে');
+  });
+}
+
+/* ============ লগ ইন ============ */
+function login(m){
+  var users = loadUsers();
+  session = { m: m, n: users[m].n };
+  saveSession();
+  curData = loadData(m);
+  $('whoTxt').textContent = '👤 ' + users[m].n + ' (' + bnNum(m) + ')';
+  $('userBar').hidden = false;
+  resetAuthMsgs();
+  show('app');
+  cur = { y: now.getFullYear(), m: now.getMonth() };
+  mode = 'month';
+  updateModeUI();
+  renderAll();
+}
+
+/* ============ মাসের ডেটা ============ */
+function monthKey(y,m){ return y + '-' + pad2(m+1); }
+function expensesOf(y,m){
+  var k = monthKey(y,m);
+  return curData.expenses.filter(function(e){ return e.d.slice(0,7) === k; });
+}
+function expensesOfYear(y){
+  return curData.expenses.filter(function(e){ return parseInt(e.d.slice(0,4),10) === y; });
+}
+function sum(list){
+  return list.reduce(function(a,e){ return a + (Number(e.a)||0); }, 0);
+}
+function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+
+/* ============ চার্ট ============ */
+function setupCanvas(c){
+  var dpr = window.devicePixelRatio || 1;
+  var rect = c.getBoundingClientRect();
+  var w = Math.max(rect.width, 150);
+  var h = c.clientHeight || 195;
+  c.width = w * dpr; c.height = h * dpr;
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  var ctx = c.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+function niceMax(v){
+  if (v <= 0) return 100;
+  var pow = Math.pow(10, Math.floor(Math.log(v)/Math.LN10));
+  var unit = pow/2;
+  var steps = Math.ceil(v/unit);
+  return unit * Math.max(steps, 2);
+}
+function drawBars(c, labels, values, colors){
+  var ctx = setupCanvas(c);
+  var dpr = window.devicePixelRatio || 1;
+  var W = c.width / dpr, H = c.height / dpr;
+  ctx.clearRect(0,0,W,H);
+  var maxV = niceMax(Math.max.apply(null, values.concat([1])));
+  var top = 14, bot = 22, left = 8;
+  var plotH = H - top - bot;
+  ctx.font = '10px "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#7d9083';
+  ctx.strokeStyle = '#e2e9e3';
+  ctx.textAlign = 'left';
+  for (var g=0; g<=4; g++){
+    var gy = top + plotH - (plotH * g / 4);
+    ctx.beginPath();
+    ctx.moveTo(left, gy + .5); ctx.lineTo(W - 4, gy + .5);
+    if (g>0) ctx.stroke();
+    if (g % 2 === 0){
+      var val = maxV * g / 4;
+      ctx.fillText(bnNum(Math.round(val)), left, gy - 2);
+    }
+  }
+  var n = labels.length;
+  if (n === 0) return;
+  var slot = (W - left - 6) / n;
+  var bw = Math.max(Math.min(slot - 6, 34), 2);
+  for (var i=0;i<n;i++){
+    var v = values[i];
+    var bh = v > 0 ? (plotH * v / maxV) : 0;
+    var x = left + slot*i + (slot - bw)/2;
+    var y = top + plotH - bh;
+    ctx.fillStyle = (colors && colors[i]) || '#1b6e3f';
+    if (v > 0 && bw > 2){
+      var r = Math.min(4, bw/2);
+      ctx.beginPath();
+      ctx.moveTo(x, top+plotH);
+      ctx.lineTo(x, y+r);
+      ctx.quadraticCurveTo(x, y, x+r, y);
+      ctx.lineTo(x+bw-r, y);
+      ctx.quadraticCurveTo(x+bw, y, x+bw, y+r);
+      ctx.lineTo(x+bw, top+plotH);
+      ctx.closePath(); ctx.fill();
+    } else if (v > 0){
+      ctx.fillRect(x, y, bw, bh);
+    }
+    ctx.fillStyle = '#5b6b60';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], left + slot*i + slot/2, H - 6);
+    ctx.textAlign = 'left';
+  }
+}
+
+/* ============ রেন্ডার ============ */
+function renderTrend(){
+  var c = $('trendChart');
+  var labels=[], values=[], colors=[];
+  for (var i=5; i>=0; i--){
+    var m = cur.m - i, y = cur.y;
+    while (m < 0){ m += 12; y -= 1; }
+    labels.push(MONTHS_SHORT[m]);
+    values.push(Math.round(sum(expensesOf(y,m))));
+    colors.push(i === 0 ? '#1b6e3f' : '#8fbf9f');
+  }
+  drawBars(c, labels, values, colors);
+}
+
+function renderYear(){
+  var c = $('yearChart');
+  var labels=[], values=[], colors=[];
+  for (var m=0; m<12; m++){
+    labels.push(MONTHS_SHORT[m]);
+    values.push(Math.round(sum(expensesOf(cur.y,m))));
+    colors.push(m === cur.m ? '#1b6e3f' : '#8fbf9f');
+  }
+  drawBars(c, labels, values, colors);
+}
+
+function setStat(i, v, l, s){
+  $('sv'+i).textContent = v;
+  $('sl'+i).textContent = l;
+  $('ss'+i).textContent = s;
+}
+
+function renderStats(){
+  if (mode === 'month'){
+    var list = expensesOf(cur.y, cur.m);
+    var total = sum(list);
+    var mdays = daysInMonth(cur.y, cur.m);
+    var isCurrent = (cur.y === now.getFullYear() && cur.m === now.getMonth());
+    var elapsed = isCurrent ? now.getDate() : mdays;
+    var byDay = {};
+    list.forEach(function(e){
+      var d = parseInt(e.d.slice(8,10),10);
+      byDay[d] = (byDay[d]||0) + (Number(e.a)||0);
+    });
+    var spentDays = Object.keys(byDay).length;
+    var maxDay = 0, maxVal = 0;
+    for (var k in byDay){ if (byDay[k] > maxVal){ maxVal = byDay[k]; maxDay = parseInt(k,10); } }
+    setStat(0, money(total), 'মোট খরচ', MONTHS[cur.m] + ' মাসে');
+    setStat(1, spentDays ? money(total/spentDays) : money(0), 'দৈনিক গড়', spentDays ? bnNum(spentDays) + ' দিনের গড়ে' : 'খরচ নেই');
+    setStat(2, bnNum(spentDays), 'খরচ হয়েছে যত দিন', 'মোট ' + bnNum(mdays) + ' দিনের মধ্যে');
+    setStat(3, maxDay ? money(maxVal) : money(0), 'সর্বোচ্চ দিনের খরচ', maxDay ? bnNum(maxDay) + ' তারিখে' : 'খরচ নেই');
+    $('labelMain').textContent = MONTHS[cur.m];
+    $('labelSub').textContent = bnNum(cur.y) + ' সাল';
+    $('todayBtn').textContent = 'চলতি মাস';
+  } else {
+    var ylist = expensesOfYear(cur.y);
+    var ytotal = sum(ylist);
+    var byMonth = {};
+    ylist.forEach(function(e){
+      var m = parseInt(e.d.slice(5,7),10) - 1;
+      byMonth[m] = (byMonth[m]||0) + (Number(e.a)||0);
+    });
+    var spentMonths = Object.keys(byMonth).length;
+    var bestM = -1, bestV = 0;
+    for (var kk in byMonth){ if (byMonth[kk] > bestV){ bestV = byMonth[kk]; bestM = parseInt(kk,10); } }
+    var isCurYear = (cur.y === now.getFullYear());
+    var elapsedM = isCurYear ? (now.getMonth()+1) : 12;
+    setStat(0, money(ytotal), 'মোট খরচ', bnNum(cur.y) + ' সালে');
+    setStat(1, spentMonths ? money(ytotal/spentMonths) : money(0), 'মাসিক গড়', spentMonths ? bnNum(spentMonths) + ' মাসের গড়ে' : 'খরচ নেই');
+    setStat(2, bnNum(spentMonths), 'খরচ হয়েছে যত মাস', 'মোট ' + bnNum(elapsedM) + ' মাসের মধ্যে');
+    setStat(3, bestM >= 0 ? money(bestV) : money(0), 'সর্বোচ্চ মাসের খরচ', bestM >= 0 ? MONTHS[bestM] : 'খরচ নেই');
+    $('labelMain').textContent = bnNum(cur.y) + ' সাল';
+    $('labelSub').textContent = 'বার্ষিক হিসাব';
+    $('todayBtn').textContent = 'চলতি বছর';
+  }
+}
+
+function renderAll(){
+  renderStats();
+  $('yearCard').hidden = (mode !== 'year');
+  if (mode === 'year') renderYear();
+  renderTrend();
+}
+
+/* ============ মোড ও নেভিগেশন ============ */
+function updateModeUI(){
+  $('modeMonth').classList.toggle('on', mode === 'month');
+  $('modeYear').classList.toggle('on', mode === 'year');
+}
+function initNav(){
+  $('modeMonth').addEventListener('click', function(){ mode = 'month'; updateModeUI(); renderAll(); });
+  $('modeYear').addEventListener('click', function(){ mode = 'year'; updateModeUI(); renderAll(); });
+
+  $('prevBtn').addEventListener('click', function(){
+    if (mode === 'month'){ cur.m--; if (cur.m < 0){ cur.m = 11; cur.y--; } }
+    else { cur.y--; }
+    renderAll();
+  });
+  $('nextBtn').addEventListener('click', function(){
+    if (mode === 'month'){ cur.m++; if (cur.m > 11){ cur.m = 0; cur.y++; } }
+    else { cur.y++; }
+    renderAll();
+  });
+  $('todayBtn').addEventListener('click', function(){
+    if (mode === 'month'){ cur.m = now.getMonth(); cur.y = now.getFullYear(); }
+    else { cur.y = now.getFullYear(); }
+    renderAll();
+  });
+}
+
+/* ============ খরচ যোগ ============ */
+function initForm(){
+  var sel = $('fCat');
+  CATS.forEach(function(cat){
+    var o = document.createElement('option');
+    o.value = cat.key; o.textContent = cat.name;
+    sel.appendChild(o);
+  });
+  $('fDate').value = now.getFullYear() + '-' + pad2(now.getMonth()+1) + '-' + pad2(now.getDate());
+  $('fDate').max = now.getFullYear() + '-' + pad2(now.getMonth()+1) + '-' + pad2(now.getDate());
+
+  $('addForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!session){ return; }
+    var msg = $('formMsg');
+    var d = $('fDate').value;
+    var c = $('fCat').value;
+    var t = $('fDesc').value.trim();
+    var a = parseFloat($('fAmt').value);
+    if (!d){ msg.textContent = 'তারিখ দিন।'; return; }
+    if (d > $('fDate').max){ msg.textContent = 'ভবিষ্যতের তারিখ দেওয়া যাবে না।'; return; }
+    if (isNaN(a) || a <= 0){ msg.textContent = 'টাকার পরিমাণ সঠিকভাবে লিখুন (০ এর বেশি)।'; return; }
+    msg.textContent = '';
+    curData.expenses.push({ id: Date.now() + '' + Math.floor(Math.random()*1000), d:d, c:c, t:t, a:Math.round(a*100)/100 });
+    saveData(session.m, curData);
+    // নতুন এন্ট্রি যে মাসে পড়ল, সেই মাসে চলে যাই
+    cur.y = parseInt(d.slice(0,4),10);
+    cur.m = parseInt(d.slice(5,7),10) - 1;
+    renderAll();
+    $('fDesc').value = ''; $('fAmt').value = '';
+    toast('✓ খরচ যোগ হয়েছে');
+  });
+}
+
+/* ============ শুরু ============ */
+function init(){
+  $('todayStr').textContent = 'আজকের তারিখ: ' + bnNum(now.getDate()) + ' ' + MONTHS[now.getMonth()] + ' ' + bnNum(now.getFullYear());
+  initAuth();
+  initForm();
+  initNav();
+  loadSession();
+  var users = loadUsers();
+  if (session && users[session.m]){
+    login(session.m);
+  } else {
+    clearSession();
+    show('viewLogin');
+  }
+  window.addEventListener('resize', function(){
+    clearTimeout(window.__rz);
+    window.__rz = setTimeout(function(){ if (session) renderAll(); }, 150);
+  });
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+</script>
+</body>
+</html>

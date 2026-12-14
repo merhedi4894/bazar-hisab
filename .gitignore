@@ -1,0 +1,8 @@
+node_modules/
+.vercel/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.zip
+.DS_Store
