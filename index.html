@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5132">
-<title>দৈনন্দিন বাজারের হিসাব</title>
+<title>দৈনন্দিন হিসাব</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -342,7 +342,7 @@ footer .fb{color:var(--deep2); font-weight:700}
 
       <!-- লগ ইন -->
       <form id="loginForm" novalidate>
-        <h3>বাজার হিসাব</h3>
+        <h3>দৈনিক খরচ হিসাব</h3>
         <div class="fld">
           <label for="liId">মোবাইল নম্বর বা ইমেইল</label>
           <input type="text" id="liId" autocomplete="username" placeholder="01XXXXXXXXX বা you@gmail.com">
@@ -365,7 +365,6 @@ footer .fb{color:var(--deep2); font-weight:700}
       <!-- সাইন আপ -->
       <form id="signupForm" novalidate hidden>
         <h3>নতুন অ্যাকাউন্ট খুলুন</h3>
-        <p class="sub">মাত্র ১ মিনিটে হিসাব শুরু করুন</p>
         <div class="fld">
           <label for="suName">আপনার নাম</label>
           <input type="text" id="suName" autocomplete="name" placeholder="যেমন: রফিক আহমেদ" maxlength="40">
@@ -375,7 +374,7 @@ footer .fb{color:var(--deep2); font-weight:700}
           <input type="email" id="suEmail" autocomplete="email" placeholder="you@gmail.com" required>
         </div>
         <div class="fld">
-          <label for="suMobile">মোবাইল নম্বর <small>(মোবাইল দিয়েও লগ ইন করতে চাইলে)</small></label>
+          <label for="suMobile">মোবাইল নম্বর <small>(মোবাইল দিয়ে লগ ইন করতে চাইলে)</small></label>
           <div class="pre"><span class="pfx">+৮৮</span>
             <input type="tel" id="suMobile" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="14">
           </div>
@@ -421,7 +420,7 @@ footer .fb{color:var(--deep2); font-weight:700}
   <div class="topbar">
     <div class="row1">
       <div class="mark">🛒</div>
-      <h1>দৈনন্দিন বাজারের হিসাব</h1>
+      <h1>দৈনিক খরচ হিসাব</h1>
       <button class="logout" id="logoutBtn" type="button">লগ আউট</button>
     </div>
     <div class="who"><span class="dot"></span> <b id="whoTxt">—</b></div>
@@ -475,7 +474,7 @@ footer .fb{color:var(--deep2); font-weight:700}
       <button type="button" class="delYearBtn" id="delYearBtn">🗑 এই বছরের সব খরচ মুছুন</button>
     </div>
     <canvas id="yearChart" role="img" aria-label="নির্বাচিত বছরের ১২ মাসের খরচের বার চার্ট"></canvas>
-    <p class="hint">নির্বাচিত বছরের ১২ মাসের মোট খরচ — কোন মাসে কত গেছে, এক নজরে।</p>
+    <p class="hint">নির্বাচিত বছরের ১২ মাসের মোট খরচ</p>
   </section>
 </div>
 
